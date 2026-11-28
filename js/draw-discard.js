@@ -491,6 +491,22 @@ if (gameAction === "claim" && claimType === "kang") {
 
 
 let correctedMahjongClaimIsNonWinning = false;
+const specialWinningClaim =
+  gameAction === "claim" && claimType === "mahjong" &&
+  ((escaleraMode && escaleraBoxState.active) ||
+    (sevenPairsMode && sevenPairsBoxState.active && sevenPairsBoxState.complete)) &&
+  (() => {
+    const result = evaluate17TE(MJC_STATE.getEngineInput());
+    return (getSpecialCoachingTargets(result.structureState || result) || [])
+      .some(target => target.winning === true &&
+        target.tileKey === selectedDrawTileKey);
+  })();
+
+const sevenPairsPairWaitTile =
+  gameAction === "claim" && claimType === "mahjong"
+    ? getSevenPairsPairWaitTile()
+    : null;
+
 
 if (
   gameAction === "claim" &&
@@ -511,8 +527,13 @@ if (
       { skipMahjongWatch: true }
     );
 
-  if (!mahjongResult.mahjong) {
     if (
+    !specialWinningClaim && (sevenPairsPairWaitTile
+      ? selectedDrawTileKey !== sevenPairsPairWaitTile
+      : !mahjongResult.mahjong)
+  ) {
+ 
+   if (
       correctingLastEntry &&
       correctionActionType === "claim"
     ) {
@@ -546,7 +567,8 @@ not replace the watched Siete Pares meld.
 */
 
 if (
-  gameAction === "draw" &&
+  (gameAction === "draw" ||
+    (gameAction === "claim" && claimType === "mahjong" && specialWinningClaim)) &&
   isSevenPairsMahjongWatch()
 ) {
   const sevenPairsMeldState =
@@ -608,8 +630,14 @@ if (
 if (
   gameAction === "claim" &&
   incomingMeldCandidates.length === 0 &&
-  !correctedMahjongClaimIsNonWinning
+  !correctedMahjongClaimIsNonWinning &&
+  !specialWinningClaim &&
+  !(
+    sevenPairsPairWaitTile &&
+    selectedDrawTileKey === sevenPairsPairWaitTile
+  )
 ) {
+
   const mahjongInput =
     MJC_STATE.getEngineInput();
 

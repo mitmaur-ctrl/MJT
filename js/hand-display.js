@@ -807,9 +807,16 @@ if (canAcquire) {
   const currentResult =
     evaluate17TE(MJC_STATE.getEngineInput());
 
+  const escaleraWatch =
+    escaleraMode && escaleraBoxState.active &&
+    !isEscaleraMahjong() &&
+    (getSpecialCoachingTargets(currentResult.structureState || currentResult) || [])
+      .some(target => target.winning === true);
+
   isMahjongWatch =
     currentResult.mahjongWatch === true ||
-    isSevenPairsMahjongWatch();
+    isSevenPairsMahjongWatch() ||
+    escaleraWatch;
 }
 
 mahjongBtn.disabled = !isMahjongWatch;
@@ -1028,29 +1035,9 @@ function renderEscaleraBox(highlightState) {
 }
 
 
-function renderEscaleraShortForm(
-  completeBoxes,
-  developingBoxes,
-  halfEye,
-  reserves,
-  highlightState
+function getEscaleraDisplayAssignments(
+  completeBoxes, developingBoxes, halfEye
 ) {
-  let html = "";
-
-  /*
-  ================================================
-  ESCALERA SHORT-FORM STRUCTURE
-
-  Escalera target = 4 structural boxes total.
-
-  The Escalera itself occupies one box:
-  - incomplete = Developing Box
-  - complete   = Complete Box
-
-  Remaining structures fill the other positions.
-  ================================================
-  */
-
   const supportCounts = { ...counts };
 
   /*
@@ -1159,6 +1146,102 @@ function renderEscaleraShortForm(
     consumeSupportTiles(halfEye[0].tiles);
   }
 
+  return { supportingCBs, supportingDBs, escaleraBoxNumber };
+}
+
+// Special hands use the same target records as the TTP.
+function renderSpecialPathways(boxType, boxNumber, tileParts, specialTargets) {
+  const tileHtml = tileParts.join("");
+  if (!window.pathwaysOn) return tileHtml;
+  const paths = (specialTargets || []).filter(p => p.boxNumber === boxNumber);
+  if (!paths.length) return tileHtml;
+
+  function indicator(path, matching = false) {
+    return '<div class="pathway-indicator">' +
+      '<div class="pathway-ea">' + path.effectiveAcceptance + '</div>' +
+      '<div class="pathway-arrow pathway-arrow-left' +
+        (matching ? ' pathway-complex' : '') + '">↓</div></div>';
+  }
+
+  const summary = '<div class="pathway-fp-summary">' +
+    '<span>Acceptance: ' +
+      paths.reduce((total, path) => total + path.naturalAcceptance, 0) +
+    '</span><span>Sources: ' + Math.max(...paths.map(p => p.sources)) +
+    '</span></div>';
+
+  if (boxType === "escalera") {
+    const candidateKeys = escaleraBoxState.candidateTileKeys;
+    const suitKeys = MJC_TILE_GROUP_DEFINITIONS[escaleraBoxState.suit]?.keys || [];
+    const tiles = new Map(candidateKeys.map((key, index) => [key, tileParts[index]]));
+    const targets = new Map(paths.map(path => [path.tileKey, path]));
+    const row = suitKeys.map(key => tiles.get(key) ||
+      (targets.has(key) ? indicator(targets.get(key)) : "")).join("");
+    return '<div class="pathway-dsw-display"><div class="pathway-tile-row">' +
+      row + '</div></div>' + summary;
+  }
+
+  if (boxType === "dsw" && paths.length === 2) {
+    return '<div class="pathway-dsw-display">' +
+      indicator(paths[0]) + '<div class="pathway-tile-row">' +
+      tileHtml + '</div>' + indicator(paths[1]) + '</div>' + summary;
+  }
+  if (boxType === "mw" && paths.length === 1 && tileParts.length === 2) {
+    return '<div class="pathway-dsw-display"><div class="pathway-tile-row">' +
+      tileParts[0] + indicator(paths[0]) + tileParts[1] +
+      '</div></div>' + summary;
+  }
+  if (boxType === "ew" && paths.length === 1) {
+    const row = '<div class="pathway-tile-row">' + tileHtml + '</div>';
+    return '<div class="pathway-dsw-display">' +
+      (paths[0].tileKey.endsWith("3") ? row + indicator(paths[0]) :
+        indicator(paths[0]) + row) + '</div>' + summary;
+  }
+  if (["he", "epc", "pc"].includes(boxType) && paths.length === 1) {
+    return '<div class="pathway-dsw-display"><div class="pathway-tile-row">' +
+      tileHtml + '</div>' + indicator(paths[0], true) + '</div>' + summary;
+  }
+
+  // Wide special boxes and CPCs show the target explicitly, avoiding
+  // misleading arrows between unrelated tiles or already-completed pairs.
+  return tileHtml + '<div class="pathway-fp-summary">' +
+    paths.map(function(path) {
+      return '<span>' + (tileLabels[path.tileKey] || path.tileKey) +
+        ' — EA: ' + path.effectiveAcceptance +
+        ' / NA: ' + path.naturalAcceptance +
+        ' / Sources: ' + path.sources + '</span>';
+    }).join('') + '</div>';
+}
+
+function renderEscaleraShortForm(
+  completeBoxes,
+  developingBoxes,
+  halfEye,
+  reserves,
+  highlightState,
+  specialTargets
+) {
+  let html = "";
+
+  /*
+  ================================================
+  ESCALERA SHORT-FORM STRUCTURE
+
+  Escalera target = 4 structural boxes total.
+
+  The Escalera itself occupies one box:
+  - incomplete = Developing Box
+  - complete   = Complete Box
+
+  Remaining structures fill the other positions.
+  ================================================
+  */
+
+  const {
+    supportingCBs, supportingDBs, escaleraBoxNumber
+  } = getEscaleraDisplayAssignments(
+    completeBoxes, developingBoxes, halfEye
+  );
+
   /*
   ================================================
   Reserves
@@ -1185,7 +1268,7 @@ function renderEscaleraShortForm(
   */
 
   if (!escaleraBoxState.complete) {
-    const tileHtml =
+    const tileParts =
       escaleraBoxState.candidateTileKeys
         .map(function(tileKey) {
           const isLastDrawn =
@@ -1200,15 +1283,14 @@ function renderEscaleraShortForm(
             extraClass:
               isLastDrawn ? "last-drawn" : ""
           });
-        })
-        .join("");
+        });
 
     html +=
       '<div class="hand-section box-card developing-box escalera-box">' +
         '<div class="hand-section-title">DB' +
           escaleraBoxNumber +
           ' — Escalera Candidate</div>' +
-        tileHtml +
+        renderSpecialPathways("escalera", escaleraBoxNumber, tileParts, specialTargets) +
       '</div>';
   }
 
@@ -1232,7 +1314,7 @@ function renderEscaleraShortForm(
       2 +
       index;
 
-    const tileHtml =
+    const tileParts =
       box.tiles.map(function(tileKey) {
         const isLastDrawn =
           tileKey === lastDrawnTileKey &&
@@ -1246,7 +1328,7 @@ function renderEscaleraShortForm(
           extraClass:
             isLastDrawn ? "last-drawn" : ""
         });
-      }).join("");
+      });
 
     const label =
       item.kind === "halfEye"
@@ -1259,7 +1341,7 @@ function renderEscaleraShortForm(
           dbNumber + ' — ' +
           label +
         '</div>' +
-        tileHtml +
+        renderSpecialPathways(box.type, dbNumber, tileParts, specialTargets) +
       '</div>';
   });
 
@@ -1417,7 +1499,8 @@ function renderEscaleraShortForm(
 
 
 function renderSevenPairsShortForm(
-  highlightState
+  highlightState,
+  specialTargets
 ) {
   const meldState =
     getSevenPairsMeldState();
@@ -1481,14 +1564,15 @@ function renderSevenPairsShortForm(
 
     html +=
       '<div class="hand-section box-card developing-box seven-pairs-box">' +
-        '<div class="hand-section-title">DB1 — ' +
+                '<div class="hand-section-title">DB' +
+          (meldComplete ? 2 : 1) + ' — ' +
           (
             ruleset === "filipino16"
               ? "Siete Pares Box"
               : "Seven Pairs Box"
           ) +
         '</div>' +
-        pairHtml +
+        renderSpecialPathways("sevenPairs", meldComplete ? 2 : 1, [pairHtml], specialTargets) +
       '</div>';
   }
 
@@ -1497,7 +1581,7 @@ function renderSevenPairsShortForm(
       const box =
         meldState.developingBox;
 
-      const tileHtml =
+      const tileParts =
         box.tiles.map(function(tileKey) {
           const isLastDrawn =
             tileKey === lastDrawnTileKey &&
@@ -1511,10 +1595,9 @@ function renderSevenPairsShortForm(
             extraClass:
               isLastDrawn ? "last-drawn" : ""
           });
-        }).join("");
+        });
 
-      const dbNumber =
-        sevenPairsComplete ? 1 : 2;
+            const dbNumber = 2;
 
       html +=
         '<div class="hand-section box-card developing-box">' +
@@ -1523,11 +1606,10 @@ function renderSevenPairsShortForm(
             ' — ' +
             getBoxTypeLabel(box.type) +
           '</div>' +
-          tileHtml +
+          renderSpecialPathways(box.type, dbNumber, tileParts, specialTargets) +
         '</div>';
     } else {
-      const dbNumber =
-        sevenPairsComplete ? 1 : 2;
+            const dbNumber = 2;
 
       html +=
         '<div class="hand-section box-card empty-box">' +
@@ -2931,7 +3013,8 @@ enginePanel.classList.toggle(
   const structureState =
     result.structureState || result;
 
-  renderTargetTiles(structureState);
+  const specialTargets = getSpecialCoachingTargets(structureState);
+  renderTargetTiles(structureState, specialTargets);
   requestAnimationFrame(positionTargetTilesPanel);
 
 const hasReserves =
@@ -3154,18 +3237,25 @@ console.log(
   structureState.completeBoxes
 );
 
-    const tih =
-    isEscaleraMahjong()
-      ? 0
-      : escaleraMode &&
-        escaleraBoxState.active &&
-        escaleraBoxState.complete
-        ? Math.max(
-            0,
-            getTilesInHand(structureState) -
-            escaleraBoxState.candidateTileKeys.length
-          )
-        : getTilesInHand(structureState);
+      const tih =
+    sevenPairsMode && sevenPairsBoxState.active
+      ? Math.max(
+          0,
+          getTotal() -
+          (getSevenPairsMeldState().completeBox?.tiles.length || 0) -
+          (sevenPairsBoxState.complete ? 14 : 0)
+        )
+      : isEscaleraMahjong()
+        ? 0
+        : escaleraMode &&
+          escaleraBoxState.active &&
+          escaleraBoxState.complete
+          ? Math.max(
+              0,
+              getTilesInHand(structureState) -
+              escaleraBoxState.candidateTileKeys.length
+            )
+          : getTilesInHand(structureState);
 
 const highlightState = {
   used: false
@@ -3240,14 +3330,16 @@ const displayedCompleteBoxCount =
         structureState.developingBoxes,
         structureState.halfEye,
         structureState.reserves,
-        highlightState
+        highlightState,
+        specialTargets
       )
     : (
         window.coachViewForm === "short" &&
         sevenPairsMode &&
         sevenPairsBoxState.active
           ? renderSevenPairsShortForm(
-              highlightState
+              highlightState,
+              specialTargets
             )
           : (
               renderActiveArea(
@@ -3656,8 +3748,113 @@ function decrementTargetTile(tileKey) {
   renderCoachView();
 }
 
-function collectTargetTiles(structure) {
+function getSpecialCoachingTargets(structure) {
+  const targets = [];
+  function add(boxNumber, tileKey, naturalAcceptance, sources, winning = false) {
+    if (!tileKey) return;
+    targets.push({
+      boxNumber, tileKey, naturalAcceptance,
+      effectiveAcceptance: getTargetTileRemaining(tileKey),
+      sources, winning
+    });
+  }
+
+  function addMeld(box, boxNumber, winning) {
+    if (!box || box.type === "ec") return;
+    let pathwayStructure = null;
+    if (box.type === "dsw") pathwayStructure = getDSWPathwayStructure(box);
+    if (box.type === "mw") pathwayStructure = getMWPathwayStructure(box);
+    if (box.type === "ew") pathwayStructure = getEWPathwayStructure(box);
+    if (box.type === "epc" || box.type === "pc") {
+      pathwayStructure = getEPCPongPathwayStructure(box);
+    }
+    if (box.type === "he") {
+      add(boxNumber, box.tiles[0], 3, winning ? 4 : 1, winning);
+      return;
+    }
+    if (box.type === "cpc") {
+      const possibilities = getCPCStructuralPossibilities(box) || [];
+      possibilities.forEach(function(p) {
+        if (p.structureType === "chow" || p.structureType === "pong") {
+          add(boxNumber, p.keyTile, p.acceptance, winning ? 4 : p.baselineSources, winning);
+        }
+      });
+      return;
+    }
+    if (pathwayStructure) {
+      pathwayStructure.completingTiles.forEach(function(tileKey) {
+        const pong = box.type === "pc" || box.type === "epc";
+        add(boxNumber, tileKey, pong ? 2 : 4, winning || pong ? 4 : 2, winning);
+      });
+    }
+  }
+
+  if (escaleraMode && escaleraBoxState.active) {
+    if (isEscaleraMahjong()) return targets;
+    const assignments = getEscaleraDisplayAssignments(
+      structure.completeBoxes || [],
+      structure.developingBoxes || [],
+      structure.halfEye || []
+    );
+    const missing = (MJC_TILE_GROUP_DEFINITIONS[escaleraBoxState.suit]?.keys || [])
+      .filter(key => !escaleraBoxState.candidateTileKeys.includes(key));
+    const meldCount = assignments.supportingCBs.length;
+    const hasEye = assignments.supportingDBs.some(item => item.box.type === "ec");
+    if (!escaleraBoxState.complete) {
+      missing.forEach(key => add(assignments.escaleraBoxNumber, key, 4,
+        missing.length === 1 && meldCount === 2 && hasEye ? 4 : 1,
+        missing.length === 1 && meldCount === 2 && hasEye));
+    }
+    assignments.supportingDBs.forEach(function(item, index) {
+      addMeld(item.box, meldCount + 2 + index,
+        escaleraBoxState.complete && (
+          (item.box.type === "he" && meldCount === 2) ||
+          (item.box.type !== "he" && meldCount === 1 && hasEye)
+        ));
+    });
+    return targets;
+  }
+
+  if (sevenPairsMode && sevenPairsBoxState.active) {
+    const meld = getSevenPairsMeldState();
+    if (sevenPairsBoxState.complete && meld.completeBox) return targets;
+    if (!sevenPairsBoxState.complete) {
+      const pairBoxNumber = meld.completeBox ? 2 : 1;
+      [...new Set(meld.reserves)].forEach(function(key) {
+        if ((counts[key] || 0) < 4) {
+          add(pairBoxNumber, key, 3,
+            sevenPairsBoxState.pairTileKeys.length === 6 &&
+            meld.completeBox && meld.reserves.length === 1 ? 4 : 1);
+        }
+      });
+    }
+    if (!meld.completeBox) {
+      addMeld(meld.developingBox, 2, sevenPairsBoxState.complete);
+    }
+    return targets;
+  }
+
+  return null;
+}
+
+function collectTargetTiles(structure, specialTargets = getSpecialCoachingTargets(structure)) {
   const targets = new Map();
+  if (specialTargets !== null) {
+    specialTargets.forEach(function(pathway) {
+      if (!targets.has(pathway.tileKey)) {
+        targets.set(pathway.tileKey, {
+          tileKey: pathway.tileKey,
+          boxes: new Set(),
+          availability: pathway.effectiveAcceptance
+        });
+      }
+      targets.get(pathway.tileKey).boxes.add("DB" + pathway.boxNumber);
+    });
+    const tileOrder = getTileGroups().flatMap(group => group.keys);
+    return [...targets.values()].sort((a, b) =>
+      tileOrder.indexOf(a.tileKey) - tileOrder.indexOf(b.tileKey)
+    );
+  }
   const completeCount =
     (structure.completeBoxes || []).length;
 
@@ -3717,7 +3914,7 @@ function collectTargetTiles(structure) {
   });
 }
 
-function renderTargetTiles(structure) {
+function renderTargetTiles(structure, specialTargets = getSpecialCoachingTargets(structure)) {
   const panel = document.getElementById("targetTilesPanel");
   const grid = document.getElementById("targetTilesGrid");
   const empty = document.getElementById("targetTilesEmpty");
@@ -3727,7 +3924,7 @@ function renderTargetTiles(structure) {
     panel.hidden = !coachingOn || hdMode !== "current";
   grid.replaceChildren();
 
-  const targets = collectTargetTiles(structure);
+  const targets = collectTargetTiles(structure, specialTargets);
   empty.hidden = targets.length > 0;
 
     targets.forEach(function(target) {

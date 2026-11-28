@@ -830,17 +830,48 @@ if (sevenPairsBoxState.complete) {
   };
 }
 
+function getSevenPairsPairWaitTile() {
+  if (
+    !sevenPairsMode ||
+    !sevenPairsBoxState.active
+  ) {
+    return null;
+  }
+
+  const meldState = getSevenPairsMeldState();
+
+  if (
+    sevenPairsBoxState.pairTileKeys.length === 6 &&
+    meldState.completeBox &&
+    meldState.reserves.length === 1
+  ) {
+    const tileKey = meldState.reserves[0];
+
+    if ((counts[tileKey] || 0) < 4) {
+      return tileKey;
+    }
+  }
+
+  return null;
+}
+
 function isSevenPairsMahjongWatch() {
   if (
     !sevenPairsMode ||
-    !sevenPairsBoxState.active ||
-    !sevenPairsBoxState.complete
+    !sevenPairsBoxState.active
   ) {
     return false;
   }
 
-  const meldState =
-    getSevenPairsMeldState();
+  if (getSevenPairsPairWaitTile()) {
+    return true;
+  }
+
+  if (!sevenPairsBoxState.complete) {
+    return false;
+  }
+
+  const meldState = getSevenPairsMeldState();
 
   const mahjongWatchTypes = [
     "pc",
