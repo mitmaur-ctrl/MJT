@@ -490,7 +490,6 @@ if (gameAction === "claim" && claimType === "kang") {
 
 
 
-let correctedMahjongClaimIsNonWinning = false;
 const specialWinningClaim =
   gameAction === "claim" && claimType === "mahjong" &&
   ((escaleraMode && escaleraBoxState.active) ||
@@ -533,17 +532,10 @@ if (
       : !mahjongResult.mahjong)
   ) {
  
-   if (
-      correctingLastEntry &&
-      correctionActionType === "claim"
-    ) {
-      correctedMahjongClaimIsNonWinning = true;
-    } else {
-      showToast(
-        "Mahjong not valid. This tile does not complete Mahjong."
-      );
-      return;
-    }
+    showToast(
+      "Mahjong not valid. This tile does not complete Mahjong."
+    );
+    return;
   }
 }
 
@@ -630,7 +622,6 @@ if (
 if (
   gameAction === "claim" &&
   incomingMeldCandidates.length === 0 &&
-  !correctedMahjongClaimIsNonWinning &&
   !specialWinningClaim &&
   !(
     sevenPairsPairWaitTile &&
