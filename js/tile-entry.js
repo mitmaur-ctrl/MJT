@@ -206,9 +206,20 @@ function initializeCorrectionStateFromCounts() {
   }
 }
 
+function clearFHValidationMessage() {
+  fhValidationMessage = null;
+
+  const message = document.getElementById("fhAcceptValidationMessage");
+  if (message) {
+    message.textContent = "";
+    message.classList.add("hidden");
+  }
+}
+
 function clearCorrectionState() {
   tcsOriginalCounts = {};
   tcsAddedCounts = {};
+  clearFHValidationMessage();
 }
 
 function updateDisplay(customMessage) {
@@ -2051,6 +2062,8 @@ function setFHTurnCycle(action) {
 function openHandCorrectionScreen() {
   if (hdMode !== "current") return;
 
+  clearFHValidationMessage();
+
   handCorrectionReturnAction = gameAction;
   fhTurnCycle = handCorrectionReturnAction;
   handCorrectionSnapshot = makeSnapshot();
@@ -2134,6 +2147,7 @@ if (hcsMeta) {
 }
 
 function cancelHandCorrection() {
+  clearFHValidationMessage();
   if (!handCorrectionSnapshot) { showHD(); return; }
   restoreSnapshot(handCorrectionSnapshot);
   handCorrectionSnapshot = null;
