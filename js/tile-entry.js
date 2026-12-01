@@ -699,7 +699,7 @@ function saveCurrentGame() {
         : structure.completeBoxes.length,
       boxTarget: specialEscalera
         ? 4
-        : (specialSevenPairs ? 2 : 6),
+        : (specialSevenPairs ? 2 : (ruleset === "chinese13" ? 5 : 6)),
             initialTiles: [...gameTranscript.initialTiles],
       actions: JSON.parse(
         JSON.stringify(gameTranscript.actions)
