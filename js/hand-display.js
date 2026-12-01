@@ -3524,7 +3524,7 @@ if (
 
 function getReplayDrawDestination(step, previousStep) {
   if (
-        !["draw", "chow", "pong", "kang"].includes(step.type) ||
+        !["draw", "chow", "pong", "kang", "mahjong"].includes(step.type) ||
     !step.tileKey ||
     !previousStep ||
     !previousStep.structure

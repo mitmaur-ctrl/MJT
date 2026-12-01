@@ -3122,17 +3122,26 @@ function viewSavedGameTranscript(index) {
         if (step.type === "starting") {
           actionLabel.textContent = "Starting Hand";
         } else {
-          const actionName =
-            step.type.charAt(0).toUpperCase() +
-            step.type.slice(1);
+const isWinningDraw =
+  step.type === "draw" &&
+  game.status === "Mahjong" &&
+  replayIndex === game.replaySteps.length - 1;
 
-          const tileName = step.tileKey
-            ? (tileLabels[step.tileKey] || step.tileKey)
-            : "";
+const actionName = isWinningDraw
+  ? (game.ruleset === "Filipino 16-Tile" ? "Bunot" : "Zi mo")
+  : step.type.charAt(0).toUpperCase() +
+    step.type.slice(1);
 
-          actionLabel.textContent =
-            actionName +
-            (tileName ? " — " + tileName : "");
+const tileName = step.tileKey
+  ? (tileLabels[step.tileKey] || step.tileKey)
+  : "";
+
+actionLabel.textContent =
+  actionName +
+  (tileName ? " — " + tileName : "") +
+  (step.type === "mahjong" || isWinningDraw
+    ? " for the win!"
+    : "");
         }
 
                const highlightState = {

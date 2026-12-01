@@ -599,6 +599,7 @@ function captureInitialTiles() {
 
   gameTranscript.initialTiles = initialTiles;
   gameTranscript.savedGameId = null;
+  gameTranscript.replaySteps = [];
 
 const replayResult = evaluate17TE(
   MJC_STATE.getEngineInput()
@@ -868,6 +869,20 @@ fhTranscriptBefore = null;
     lastDrawnTileKey = null;
     gameAction = fhTurnCycle;
     showHD();
+
+    const replayResult = evaluate17TE(MJC_STATE.getEngineInput());
+    const replayStructure = replayResult.structureState || replayResult;
+
+    gameTranscript.replaySteps.push({
+      type: "Fix Hand — Accepted",
+      actionIndex: gameTranscript.actions.length - 1,
+      structure: JSON.parse(JSON.stringify({
+        completeBoxes: replayStructure.completeBoxes,
+        developingBoxes: replayStructure.developingBoxes,
+        halfEye: replayStructure.halfEye,
+        reserves: replayStructure.reserves
+      }))
+    });
     return;
   }
 
@@ -2063,6 +2078,7 @@ function openHandCorrectionScreen() {
   if (hdMode !== "current") return;
 
   clearFHValidationMessage();
+  captureInitialTiles();
 
   handCorrectionReturnAction = gameAction;
   fhTurnCycle = handCorrectionReturnAction;

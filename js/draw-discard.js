@@ -839,6 +839,10 @@ if (gameAction === "claim" && claimType === "pong") {
   recordGameAction("P", selectedDrawTileKey);
 }
 
+if (gameAction === "claim" && claimType === "mahjong") {
+  recordGameAction("Mahjong", selectedDrawTileKey);
+}
+
 syncEscaleraAfterHandChange();
 syncSevenPairsAfterHandChange();
 
@@ -1156,7 +1160,7 @@ if (
 
     if (
       recordedAction &&
-      (recordedAction.type === "C" || recordedAction.type === "P") &&
+      (["C", "P", "Mahjong"].includes(recordedAction.type)) &&
       !gameTranscript.replaySteps.some(
         step => step.actionIndex === actionIndex
       )
@@ -1169,7 +1173,9 @@ if (
         replayResult.structureState || replayResult;
 
       gameTranscript.replaySteps.push({
-        type: recordedAction.type === "C" ? "chow" : "pong",
+        type: recordedAction.type === "Mahjong"
+          ? "mahjong"
+          : (recordedAction.type === "C" ? "chow" : "pong"),
         actionIndex: actionIndex,
         tileKey: recordedAction.tileKey,
         structure: JSON.parse(JSON.stringify({
@@ -1853,6 +1859,9 @@ function cancelDraw() {
     gameTranscript.actions = JSON.parse(
       JSON.stringify(cleCancelState.transcriptActions)
     );
+    gameTranscript.replaySteps = JSON.parse(
+      JSON.stringify(cleCancelState.transcriptReplaySteps)
+    );
 
     restoreSnapshot(
       cleCancelState.currentState
@@ -2434,6 +2443,14 @@ function showInsightPlaceholder() {
 }
 
 
+function trimCorrectedReplaySteps() {
+  const actionCount = gameTranscript.actions.length;
+  gameTranscript.replaySteps = gameTranscript.replaySteps.filter(
+    step => step.type === "starting" ||
+      (Number.isInteger(step.actionIndex) && step.actionIndex < actionCount)
+  );
+}
+
 function correctLastEntry() {
   if (!lastActionSnapshot || !lastActionType) return;
 
@@ -2448,6 +2465,9 @@ function correctLastEntry() {
     lastActionTileKey: lastActionTileKey,
     transcriptActions: JSON.parse(
       JSON.stringify(gameTranscript.actions)
+    ),
+    transcriptReplaySteps: JSON.parse(
+      JSON.stringify(gameTranscript.replaySteps)
     )
   };
 
@@ -2461,11 +2481,13 @@ function correctLastEntry() {
 
   if (action === "draw") {
   gameTranscript.actions.pop(); // D
+  trimCorrectedReplaySteps();
   showToast("Correct the last draw entry. Red shows the previous entry.");
   openDrawScreen();
 
 } else if (action === "claim") {
   gameTranscript.actions.pop(); // Remove previous claim
+  trimCorrectedReplaySteps();
   showToast("Correct the last claim entry. Red shows the previous entry.");
   openDrawScreen();
 
@@ -2481,6 +2503,7 @@ while (
   gameTranscript.actions.pop();
 }
 
+  trimCorrectedReplaySteps();
   showToast("Correct the last discard entry. Red shows the previous entry.");
   openDiscardScreen();
 }
