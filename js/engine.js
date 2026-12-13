@@ -931,13 +931,14 @@ developingBoxes.forEach(function(box) {
   }
 
 
-  box.fp.pathways.forEach(function(pathway) {
+    box.fp.pathways.forEach(function(pathway) {
     if (
       mahjongWatchTiles.includes(
         pathway.completingTile
       )
     ) {
       pathway.currentSources = 4;
+      box.fp.currentSources = 4;
     }
   });
 });
