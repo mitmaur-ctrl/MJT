@@ -284,6 +284,52 @@ const mjcGlossaryEntries = [
   },
 
   {
+    term: "Table Awareness",
+    definition:
+      "Awareness of the tiles discarded or exposed by other " +
+      "players and how they affect your hand. Pertinence helps " +
+      "you focus on the tiles that matter to your current hand."
+  },
+  {
+    term: "Available Target Tile",
+    definition:
+      "A Target Tile for which at least one copy remains " +
+      "unaccounted for and potentially available to complete " +
+      "a Developing Box. Its Effective Acceptance is above zero."
+  },
+  {
+    term: "Exhausted Target Tile",
+    definition:
+      "A Target Tile for which all four copies have been " +
+      "accounted for, leaving no remaining copies available " +
+      "to complete a Developing Box."
+  },
+  {
+    term: "Open Pathway",
+    definition:
+      "A pathway to the completion of a Developing Box " +
+      "whose corresponding Target Tile has an Effective " +
+      "Acceptance greater than zero."
+  },
+  {
+    term: "Closed Pathway",
+    definition:
+      "A pathway to the completion of a Developing Box " +
+      "that is no longer viable because its corresponding " +
+      "Target Tile is exhausted."
+  },
+  {
+    term: "Fetch Factor",
+    abbreviation: "FF",
+    definition:
+      "A numerical measure of a pathway's remaining " +
+      "opportunities, calculated by multiplying its Effective " +
+      "Acceptance (EA) by its eligible Sources. A Developing " +
+      "Box's Fetch Factor is the sum of its pathway Fetch " +
+      "Factors. Fetch Factor is not a probability or a " +
+      "complete measure of Finishing Potential."
+  },
+  {
     term: "Deferred",
     definition:
       "A declaration you have postponed. " +
@@ -1187,7 +1233,12 @@ const mjcGlossaryGroups = {
     "Understanding Pathways": [
     "Pathways",
     "Target Tiles",
+    "Available Target Tile",
+    "Exhausted Target Tile",
+    "Open Pathway",
+    "Closed Pathway",
     "Target Tiles Panel",
+    "Table Awareness",
     "Pertinence",
     "Pertinent Discard",
     "Decrement",
@@ -1196,6 +1247,7 @@ const mjcGlossaryGroups = {
     "Natural Acceptance",
     "Effective Acceptance",
     "Sources",
+    "Fetch Factor",
     "Partner"
   ],
   "Coaching and Recommendations": [
@@ -1544,7 +1596,7 @@ function buildMMRInsight() {
     );
 
     addParagraph(
-      "Complete Boxes: " +
+      "Completed Boxes: " +
       metrics.completeBoxCount +
       ". Developing Boxes: " +
       (
@@ -1567,7 +1619,7 @@ function buildMMRInsight() {
       const comparisons = [
         [
           "completeBoxCount",
-          "The recommended choices leave more Complete Boxes."
+          "The recommended choices leave more Completed Boxes."
         ],
         [
           "developingTileCount",

@@ -3168,7 +3168,7 @@ if (insightText) {
       "both Chow-Pong Candidates. Their existing pairs " +
       "remain possible Eyes. Discarding this tile breaks " +
       "your Eye Candidate and leaves a Half Eye. " +
-      "Your Complete Boxes remain intact."
+      "Your Completed Boxes remain intact."
     : timedRecommendation?.kind === "cpc"
       ? ": as time pressure increases, MJC favors keeping " +
 
@@ -3178,13 +3178,13 @@ if (insightText) {
 "Chow option has the lowest Effective Acceptance " +
 "(EA). Your other Developing Boxes " +
 
-        "and all Complete Boxes remain intact."
+        "and all Completed Boxes remain intact."
       : ": at the current timing, MJC gives equal preference " +
         "to breaking the Eye Candidate or removing the " +    
         "unpaired tile from a three-tile Chow-Pong Candidate. " +
 
         "The latter leaves its pair. Discard only one of " +
-        "the recommended tiles. Your Complete Boxes " +
+        "the recommended tiles. Your Completed Boxes " +
         "remain intact.";
 
 const explanation = timedRecommendation
@@ -3194,7 +3194,7 @@ const explanation = timedRecommendation
         "four-tile Chow-Pong Candidate, leaving a " +
         "three-tile Chow-Pong Candidate with both " +
         "Chow and Pong options. Your other Developing " +
-        "Boxes and all Complete Boxes remain intact."
+        "Boxes and all Completed Boxes remain intact."
       : !hasReserves
   ? ": with no Reserves, MJC compares your simple " +
         "Chow Candidates by their remaining completion opportunities. " +
@@ -3203,14 +3203,14 @@ const explanation = timedRecommendation
     "Double-Sided Waits, and favors keeping the " +
     "more central tile. Discarding one of the " +
     "recommended tiles breaks its Developing Box " +
-    "and leaves your Complete Boxes intact."
+    "and leaves your Completed Boxes intact."
   : tiedReserves
       ? ": these Reserves offer equally low contribution " +
         "to developing your hand, based on Connectivity, then Centricity. " +
         "Discarding any one leaves your " +
-        "Developing and Complete Boxes intact."
+        "Developing and Completed Boxes intact."
       : " is a Reserve. Discarding it leaves your " +
-        "Developing and Complete Boxes intact. " +
+        "Developing and Completed Boxes intact. " +
         "Among your Reserves, it offers the least contribution " +
         "to developing your hand, based on Connectivity, then Centricity.";
 
